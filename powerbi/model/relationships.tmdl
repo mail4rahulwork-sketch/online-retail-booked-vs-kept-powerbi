@@ -1,0 +1,11 @@
+relationship 9c7518a6-bc94-50ed-ae50-dc05c3e33e72
+	fromColumn: Orders.Date
+	toColumn: Calendar.Date
+
+relationship 3f9b2766-9efe-5d4e-8ed8-4c4696cc205e
+	fromColumn: 'Product Sales'.Month
+	toColumn: Calendar.Date
+
+relationship 352df40d-0213-5063-8786-824283ac4cc9
+	fromColumn: 'Product Sales'.StockCode
+	toColumn: Products.StockCode

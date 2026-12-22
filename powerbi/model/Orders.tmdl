@@ -1,0 +1,101 @@
+table Orders
+	lineageTag: 36051261-fb4d-5cc0-8434-740c0a9eab72
+
+	measure 'Booked Sales' = CALCULATE(SUM(Orders[Value]), Orders[Type] = "Sale")
+		formatString: "£"#,0
+		lineageTag: 4b148f0e-f731-542b-a3ed-330f973665dd
+
+	measure 'Cancelled Value' = -CALCULATE(SUM(Orders[Value]), Orders[Type] = "Cancellation")
+		formatString: "£"#,0
+		lineageTag: 23d0b845-92d5-571c-b7ae-6161b45a33e4
+
+	measure 'Net Sales' = [Booked Sales] - [Cancelled Value]
+		formatString: "£"#,0
+		lineageTag: 418f8716-7a81-5abb-84ab-9f76351a5b9f
+
+	measure 'Cancellation Rate' = DIVIDE([Cancelled Value], [Booked Sales])
+		formatString: 0.0%
+		lineageTag: 6ebb2530-6ed8-5b98-8e4c-294df860bd30
+
+	measure 'Same-day Reversals' = -CALCULATE(SUM(Orders[Value]), Orders[Type] = "Cancellation", Orders[SameDayReversal] = "Yes")
+		formatString: "£"#,0
+		lineageTag: a4149a00-e4dc-511d-9e24-a73f97ec7233
+
+	measure 'Later Cancellations' = [Cancelled Value] - [Same-day Reversals]
+		formatString: "£"#,0
+		lineageTag: ec636a88-2d76-5f10-86d0-7968a19fe556
+
+	measure 'Rate without Same-day' = DIVIDE([Later Cancellations], [Booked Sales] - [Same-day Reversals])
+		formatString: 0.0%
+		lineageTag: 99bf1cb1-451e-59aa-945d-41fa217b87c5
+
+	measure 'Orders Placed' = CALCULATE(DISTINCTCOUNT(Orders[InvoiceNo]), Orders[Type] = "Sale")
+		formatString: #,0
+		lineageTag: 27d1e0ec-925e-53fb-8649-c8d32ab737b8
+
+	measure 'Same-day Share' = DIVIDE([Same-day Reversals], [Cancelled Value])
+		formatString: 0%
+		lineageTag: 19b6e29f-e104-57ac-ab8d-114b8b251973
+
+	column InvoiceNo
+		dataType: string
+		lineageTag: 03903c8d-94f6-5761-aed2-e31a5df3a644
+		summarizeBy: none
+		sourceColumn: InvoiceNo
+
+	column Type
+		dataType: string
+		lineageTag: 49e9bf9e-9580-59dd-8c97-26cbca7a3063
+		summarizeBy: none
+		sourceColumn: Type
+
+	column Date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 5c1162d4-a56b-5d04-bdcd-9c87fa98eb40
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Country
+		dataType: string
+		lineageTag: 53cde182-2915-57b5-8bd6-5a550e0e8f44
+		summarizeBy: none
+		sourceColumn: Country
+
+	column CustomerID
+		dataType: string
+		lineageTag: b556fef7-881f-58a8-b164-86c5b432e09d
+		summarizeBy: none
+		sourceColumn: CustomerID
+
+	column Units
+		dataType: int64
+		formatString: 0
+		lineageTag: 6d8e06a9-8c75-5f27-8cf2-98c546ca1fad
+		summarizeBy: none
+		sourceColumn: Units
+
+	column Value
+		dataType: double
+		formatString: "£"#,0
+		lineageTag: 1369d10d-efb5-5d70-9f27-c2907907f63a
+		summarizeBy: none
+		sourceColumn: Value
+
+	column SameDayReversal
+		dataType: string
+		lineageTag: e90cee01-7f47-5293-bcf0-3eb5cd33d6c2
+		summarizeBy: none
+		sourceColumn: SameDayReversal
+
+	partition Orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "orders.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"InvoiceNo", type text}, {"Type", type text}, {"Date", type date}, {"Country", type text}, {"CustomerID", type text}, {"Units", Int64.Type}, {"Value", type number}, {"SameDayReversal", type text}}, "en-GB")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

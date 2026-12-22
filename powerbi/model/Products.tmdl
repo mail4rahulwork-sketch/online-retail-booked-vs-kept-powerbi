@@ -1,0 +1,33 @@
+table Products
+	lineageTag: 932e5c76-5aa0-5722-b8aa-0ef14e77ed97
+
+	column StockCode
+		dataType: string
+		lineageTag: 961c1fa9-95f6-57c2-8afc-0451b93f37e3
+		summarizeBy: none
+		sourceColumn: StockCode
+
+	column Product
+		dataType: string
+		lineageTag: f3b1ccd1-5964-5362-9eee-84c30a95db70
+		summarizeBy: none
+		sourceColumn: Product
+
+	column BookedRank
+		dataType: int64
+		formatString: 0
+		lineageTag: 9d4fe0a4-2303-56a0-aa62-e05bc1f195aa
+		summarizeBy: none
+		sourceColumn: BookedRank
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "products.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"StockCode", type text}, {"Product", type text}, {"BookedRank", Int64.Type}}, "en-GB")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

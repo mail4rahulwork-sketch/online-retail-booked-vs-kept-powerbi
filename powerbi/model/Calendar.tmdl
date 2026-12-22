@@ -1,0 +1,39 @@
+table Calendar
+	lineageTag: 2f76e834-58b0-5e65-be59-707ace351fce
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		isKey
+		lineageTag: 96b41a4d-a392-5a3a-8d7e-9b42185ba198
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Month
+		dataType: string
+		lineageTag: 899fc839-e131-5aea-ba16-9172a9de24b4
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: MonthIndex
+
+	column MonthIndex
+		dataType: int64
+		formatString: 0
+		lineageTag: 1d95b078-1ea0-513b-b569-d81e78c85ef6
+		summarizeBy: none
+		sourceColumn: MonthIndex
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+				    Days = List.Dates(#date(2010, 12, 1), 395, #duration(1, 0, 0, 0)),
+				    AsTable = Table.FromList(Days, Splitter.SplitByNothing(), {"Date"}),
+				    Typed = Table.TransformColumnTypes(AsTable, {{"Date", type date}}),
+				    MonthName = Table.AddColumn(Typed, "Month", each Date.ToText([Date], "MMM yy", "en-GB"), type text),
+				    MonthIndex = Table.AddColumn(MonthName, "MonthIndex", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type)
+				in
+				    MonthIndex
+
+	annotation PBI_ResultType = Table

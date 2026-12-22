@@ -1,0 +1,55 @@
+table 'Product Sales'
+	lineageTag: 83719a71-6195-5035-bb16-e719cb930d81
+
+	measure 'Product Booked' = CALCULATE(SUM('Product Sales'[Value]), 'Product Sales'[Type] = "Sale")
+		formatString: "£"#,0
+		lineageTag: 568dfd3a-2e6e-518f-8f7a-b0e23ed229ef
+
+	measure 'Product Kept' = SUM('Product Sales'[Value])
+		formatString: "£"#,0
+		lineageTag: ae55a601-9e07-5d78-8721-adfb1807f4f3
+
+	column StockCode
+		dataType: string
+		lineageTag: 82105b7e-f4b0-5a4d-8bf3-cd4069ca4d8f
+		summarizeBy: none
+		sourceColumn: StockCode
+
+	column Month
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: a01dd4c2-d07e-5a36-950f-1a1a6d26a334
+		summarizeBy: none
+		sourceColumn: Month
+
+	column Type
+		dataType: string
+		lineageTag: 740ec443-9293-517f-a0d6-95bb00c6bc15
+		summarizeBy: none
+		sourceColumn: Type
+
+	column Units
+		dataType: int64
+		formatString: 0
+		lineageTag: 986dbb72-f5e2-55c9-bbb8-1445864a2697
+		summarizeBy: none
+		sourceColumn: Units
+
+	column Value
+		dataType: double
+		formatString: "£"#,0
+		lineageTag: 2367c72f-6633-5fbb-8221-0e2012b439b2
+		summarizeBy: none
+		sourceColumn: Value
+
+	partition 'Product Sales' = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "product_month.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"StockCode", type text}, {"Month", type date}, {"Type", type text}, {"Units", Int64.Type}, {"Value", type number}}, "en-GB")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
